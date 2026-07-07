@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enrollment System</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .fade-section {
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+        }
+        .fade-in {
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+        }
+        .fade-out {
+            opacity: 0;
+            transform: translateY(10px);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .fade-section.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container fade-section fade-in">
+
+    <h1>Student Enrollment System</h1>
+
+    <div class="form">
+
+        <label>Student ID</label>
+        <input type="text" id="studentId" placeholder="Enter Student ID">
+
+        <label>Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter Full Name">
+        <label>Course</label>
+        <select id="course">
+            <option value="">Select Course</option>
+            <option>BSIT</option>
+            <option>BSCS</option>
+            <option>BSIS</option>
+            <option>BSAIS</option>
+            <option>BSBA</option>
+        </select>
+
+        <label>Semester</label>
+        <select id="semester">
+            <option value="">Select Semester</option>
+            <option>1st Semester</option>
+            <option>2nd Semester</option>
+            <option>Summer</option>
+        </select>
+
+        <label>Requirement (1 Copy)</label>
+        <input type="file" id="requirement">
+
+        <button onclick="enrollStudent()">Enroll Student</button>
+        <button type="button" onclick="openEnrolledPage()">View Enrolled Students</button>
+        <button type="button" onclick="clearEnrolledView()">Clear Enrolled View</button>
+
+    </div>
+
+    <div id="result"></div>
+
+</div>
+
+<div class="enrolled-section fade-section fade-out hidden">
+
+    <h2>List of Enrolled Students</h2>
+    <button type="button" id="backButton" onclick="showEnrollmentForm()">Back to Enrollment</button>
+
+    <table id="studentTable">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Full Name</th>
+                <th>Course</th>
+                <th>Semester</th>
+                <th>Requirement</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="studentList">
+            
+        </tbody>
+    </table>
+
+    <button type="button" onclick="showEnrollmentForm()">Back to Enrollment</button>
+
+</div>
+
+<script src="script.js"></script>
+<script>
+    const storageKey = 'enrolledStudents';
+    let enrolledStudents = JSON.parse(localStorage.getItem(storageKey) || '[]');
+
+    function saveEnrolledStudents() {
+        localStorage.setItem(storageKey, JSON.stringify(enrolledStudents));
+    }
+
+    function enrollStudent() {
+        const studentId = document.getElementById('studentId').value.trim();
+        const fullName = document.getElementById('fullName').value.trim();
+        const course = document.getElementById('course').value;
+        const semester = document.getElementById('semester').value;
+        const requirementInput = document.getElementById('requirement');
+        const requirement = requirementInput.files.length ? requirementInput.files[0].name : '';
+        const resultDiv = document.getElementById('result');
+
+        if (!studentId || !fullName || !course || !semester) {
+            resultDiv.textContent = 'Please fill in all required fields.';
+            resultDiv.style.color = 'red';
+            return;
+        }
+
+        if (!/^[0-9]+$/.test(studentId)) {
+            resultDiv.textContent = 'Student ID must contain numbers only.';
+            resultDiv.style.color = 'red';
+            return;
+        }
+
+        const existing = enrolledStudents.find(student => student.studentId === studentId);
+        if (existing) {
+            resultDiv.textContent = 'Student ID already enrolled.';
+            resultDiv.style.color = 'red';
+            return;
+        }
+
+        enrolledStudents.push({ studentId, fullName, course, semester, requirement });
+        saveEnrolledStudents();
+
+        resultDiv.textContent = 'Student enrolled successfully.';
+        resultDiv.style.color = 'green';
+
+        document.getElementById('studentId').value = '';
+        document.getElementById('fullName').value = '';
+        document.getElementById('course').value = '';
+        document.getElementById('semester').value = '';
+        requirementInput.value = '';
+
+        showEnrolled();
+    }
+
+    function showEnrolled() {
+        enrolledStudents = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        const list = document.getElementById('studentList');
+        list.innerHTML = '';
+
+        if (enrolledStudents.length === 0) {
+            list.innerHTML = '<tr><td colspan="5" style="text-align:center">No enrolled students found.</td></tr>';
+            return;
+        }
+
+        enrolledStudents.forEach(student => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${student.studentId}</td>
+                <td>${student.fullName}</td>
+                <td>${student.course}</td>
+                <td>${student.semester}</td>
+                <td>${student.requirement || 'No file uploaded'}</td>
+                <td><button type="button" onclick="deleteStudent('${student.studentId}')">Delete</button></td>
+            `;
+            list.appendChild(row);
+        });
+    }
+
+    function deleteStudent(studentId) {
+        enrolledStudents = enrolledStudents.filter(student => student.studentId !== studentId);
+        saveEnrolledStudents();
+        showEnrolled();
+    }
+
+    function openEnrolledPage() {
+        const container = document.querySelector('.container');
+        const enrolled = document.querySelector('.enrolled-section');
+
+        container.classList.remove('fade-in');
+        container.classList.add('fade-out');
+
+        setTimeout(() => {
+            container.classList.add('hidden');
+            enrolled.classList.remove('hidden', 'fade-out');
+            enrolled.classList.add('fade-in');
+            showEnrolled();
+        }, 300);
+    }
+
+    function showEnrollmentForm() {
+        const container = document.querySelector('.container');
+        const enrolled = document.querySelector('.enrolled-section');
+
+        enrolled.classList.remove('fade-in');
+        enrolled.classList.add('fade-out');
+
+        setTimeout(() => {
+            enrolled.classList.add('hidden');
+            container.classList.remove('hidden', 'fade-out');
+            container.classList.add('fade-in');
+        }, 300);
+    }
+
+    function clearEnrolledView() {
+        document.getElementById('studentList').innerHTML = '';
+        document.getElementById('result').textContent = '';
+    }
+
+    document.addEventListener('DOMContentLoaded', showEnrolled);
+</script>
+
+</body>
+</html>
